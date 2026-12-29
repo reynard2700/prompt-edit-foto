@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pembuat Prompt Edit Foto Gemini</title>
+  <style>
+    :root {
+      --bg: #F3F6FA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --border: #DCE3EC;
+      --border-strong: #C2CDD9;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --primary: #0F766E;
+      --primary-hover: #0D5F59;
+      --primary-soft: #F0FDFA;
+      --primary-border: #5EEAD4;
+      --success: #15803D;
+      --success-hover: #166534;
+      --danger: #B91C1C;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FCA5A5;
+      --warning-bg: #FFFBEB;
+      --warning-border: #FCD34D;
+      --warning-text: #92400E;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-xs: 8px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      padding: 4px 2px 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background-color: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Always-visible reminder banner */
+    .reminder-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .reminder-banner svg {
+      flex-shrink: 0;
+    }
+
+    /* Cards */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    /* Mode Selector */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-btn svg {
+      flex-shrink: 0;
+      color: var(--text-secondary);
+    }
+
+    .mode-btn.full {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
+
+    .mode-btn:hover {
+      background-color: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background-color: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .mode-btn[aria-pressed="true"] svg {
+      color: var(--primary);
+    }
+
+    .mode-btn:focus-visible {
+      outline: 3px solid rgba(15, 118, 110, 0.25);
+      outline-offset: 1px;
+    }
+
+    /* Form Controls */
+    .form-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .req {
+      color: var(--danger);
+      margin-left: 3px;
+    }
+
+    .opt-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .hint {
+      margin: -2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .auto-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-xs);
+      background-color: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-hover);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .auto-note svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Minimum 16px font-size to prevent iOS Safari auto-zoom */
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--text);
+      background-color: var(--surface-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      min-height: 48px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select {
+      appearance: none;
+      padding-right: 38px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 18px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      background-color: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .is-invalid {
+      border-color: var(--danger) !important;
+      background-color: var(--danger-soft) !important;
+    }
+
+    .error-msg {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    /* Checkboxes */
+    .check-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 46px;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface-subtle);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .check-item:has(input:checked) {
+      background-color: var(--primary-soft);
+      border-color: var(--primary-border);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .check-item span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* Buttons */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background-color: var(--primary);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.24);
+      transition: background-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background-color: var(--primary-hover);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary.copied {
+      background-color: var(--success);
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25);
+    }
+
+    .btn-primary.copied:hover {
+      background-color: var(--success-hover);
+    }
+
+    .btn-secondary {
+      min-height: 52px;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:active {
+      background-color: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-outline-full {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-outline-full:hover, .btn-outline-full:active {
+      background-color: var(--surface-subtle);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    /* Output Card */
+    .output-note {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .output-box {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text);
+      background-color: var(--surface-subtle);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      min-height: 200px;
+      resize: vertical;
+    }
+
+    .output-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 8px 2px 12px;
+    }
+
+    .copy-status {
+      margin: 8px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--success);
+      min-height: 20px;
+    }
+
+    .copy-status.warn {
+      color: var(--warning-text);
+      background-color: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius-xs);
+      padding: 8px 10px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="badge" aria-label="Informasi aplikasi offline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <polyline points="9 12 11 14 15 10"></polyline>
+        </svg>
+        <span>100% lokal &bull; Tanpa API &bull; Tanpa upload foto</span>
+      </div>
+      <h1>Pembuat Prompt Edit Foto Gemini</h1>
+      <p>Pilih jenis edit, isi detailnya dalam Bahasa Indonesia, lalu salin prompt Bahasa Inggris yang siap dipakai di Gemini.</p>
+    </header>
+
+    <!-- Catatan Wajib (Atas) -->
+    <aside class="reminder-banner" role="note" aria-label="Catatan penting">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span>Selalu bandingkan hasil dengan foto asli.</span>
+    </aside>
+
+    <!-- Langkah 1: Pilih Jenis Edit -->
+    <section class="card" aria-labelledby="step1-title">
+      <div class="card-header">
+        <h2 id="step1-title" class="step-title">1. Pilih jenis edit</h2>
+      </div>
+      <div class="mode-grid" role="group" aria-label="Pilih jenis edit foto">
+        <button type="button" class="mode-btn" data-mode="remove_object" aria-pressed="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
+            <path d="M22 21H7"></path>
+            <path d="m5 11 9 9"></path>
+          </svg>
+          <span>Hapus objek</span>
+        </button>
+
+        <button type="button" class="mode-btn" data-mode="change_background" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span>Ganti latar</span>
+        </button>
+
+        <button type="button" class="mode-btn" data-mode="change_outfit" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path>
+          </svg>
+          <span>Ganti baju</span>
+        </button>
+
+        <button type="button" class="mode-btn" data-mode="fix_lighting" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <span>Perbaiki cahaya</span>
+        </button>
+
+        <button type="button" class="mode-btn full" data-mode="custom" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>Tulis sendiri</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Langkah 2: Detail Edit -->
+    <section id="form-card" class="card" aria-labelledby="step2-title">
+      <div class="card-header">
+        <h2 id="step2-title" class="step-title">2. Isi detail edit</h2>
+      </div>
+
+      <form id="prompt-form" novalidate>
+        <!-- 1. Hapus Objek -->
+        <div id="section-remove_object" class="form-section">
+          <div class="field">
+            <label for="remove-object" class="field-label">
+              <span>Objek yang ingin dihapus<span class="req">*</span></span>
+            </label>
+            <p class="hint">Teks bebas akan disisipkan apa adanya ke dalam prompt Inggris.</p>
+            <input type="text" id="remove-object" placeholder="Contoh: kabel listrik, tempat sampah biru, orang di belakang" autocomplete="off">
+            <p id="err-remove-object" class="error-msg" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="remove-location" class="field-label">
+              <span>Lokasi/area objek</span>
+              <span class="opt-tag">Opsional</span>
+            </label>
+            <select id="remove-location">
+              <option value="">Tidak ditentukan</option>
+              <option value="on the left side of the photo">Kiri foto</option>
+              <option value="on the right side of the photo">Kanan foto</option>
+              <option value="in the background">Latar belakang</option>
+              <option value="in front of the subject">Depan subjek</option>
+              <option value="in the center of the photo">Tengah foto</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="remove-location-note" class="field-label">
+              <span>Catatan posisi bebas</span>
+              <span class="opt-tag">Opsional</span>
+            </label>
+            <input type="text" id="remove-location-note" placeholder="Contoh: tepat di sebelah bahu kanan subjek" autocomplete="off">
+          </div>
+
+          <div class="check-group">
+            <label class="check-item">
+              <input type="checkbox" id="remove-shadow" checked>
+              <span>Hapus juga bayangannya</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. Ganti Latar -->
+        <div id="section-change_background" class="form-section hidden">
+          <div class="field">
+            <label for="bg-preset" class="field-label">
+              <span>Preset latar</span>
+            </label>
+            <select id="bg-preset">
+              <option value="">Tulis sendiri</option>
+              <option value="a clean, seamless light gray studio backdrop">Studio polos abu-abu terang</option>
+              <option value="a lush, natural green park with trees and foliage">Taman hijau alami</option>
+              <option value="a warm, modern café interior with soft natural depth">Kafe modern hangat</option>
+              <option value="a peaceful beach during soft golden hour sunset">Pantai saat sore (golden hour)</option>
+              <option value="a neat, bright modern office interior">Kantor rapi terang</option>
+              <option value="a city street at night with soft ambient street lights and natural bokeh">Jalan kota malam hari</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="bg-detail" class="field-label">
+              <span>Detail latar<span id="bg-req" class="req">*</span></span>
+            </label>
+            <p class="hint">Wajib diisi jika memilih "Tulis sendiri", atau tambahkan detail khusus untuk preset.</p>
+            <textarea id="bg-detail" placeholder="Contoh: teras rumah minimalis dengan tanaman pot hijau dan dinding krem"></textarea>
+            <p id="err-bg-detail" class="error-msg" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="bg-lighting" class="field-label">
+              <span>Pencahayaan latar</span>
+            </label>
+            <select id="bg-lighting">
+              <option value="matching the lighting direction and warmth of the original photo" selected>Sesuaikan dengan cahaya foto asli</option>
+              <option value="lit by soft, natural daylight">Cahaya siang alami</option>
+              <option value="lit by warm late-afternoon golden sunlight">Cahaya sore hangat</option>
+              <option value="lit by soft, diffused indoor ambient lighting">Cahaya dalam ruangan lembut</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 3. Ganti Baju -->
+        <div id="section-change_outfit" class="form-section hidden">
+          <div class="field">
+            <label for="outfit-preset" class="field-label">
+              <span>Preset gaya/situasi</span>
+            </label>
+            <select id="outfit-preset">
+              <option value="">Tulis sendiri</option>
+              <option value="a neat formal collared shirt">Kemeja formal rapi</option>
+              <option value="a plain, clean casual t-shirt">Kaos kasual polos</option>
+              <option value="a relaxed casual denim jacket layered over a plain modest top">Jaket denim santai</option>
+              <option value="a neat formal Indonesian batik shirt or modest batik outfit">Batik formal</option>
+              <option value="a tailored professional work blazer layered over a neat modest inner top">Blazer kerja profesional</option>
+              <option value="a simple, warm knit sweater">Sweater hangat sederhana</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="outfit-detail" class="field-label">
+              <span>Detail baju (warna/jenis/potongan)<span id="outfit-req" class="req">*</span></span>
+            </label>
+            <p class="hint">Wajib diisi jika memilih "Tulis sendiri". Teks disisipkan apa adanya.</p>
+            <input type="text" id="outfit-detail" placeholder="Contoh: kemeja linen lengan panjang warna biru navy berkancing rapi" autocomplete="off">
+            <p id="err-outfit-detail" class="error-msg" role="alert"></p>
+          </div>
+
+          <div class="auto-note" role="note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span>Otomatis ditambahkan: pakaian tetap sopan, tertutup rapi, dan pas proporsional di tubuh tanpa mengubah bentuk badan.</span>
+          </div>
+        </div>
+
+        <!-- 4. Perbaiki Cahaya -->
+        <div id="section-fix_lighting" class="form-section hidden">
+          <div class="field">
+            <span class="field-label">Pilih perbaikan cahaya<span class="req">*</span></span>
+            <p class="hint">Pilih minimal 1 perbaikan.</p>
+            <div class="check-group">
+              <label class="check-item">
+                <input type="checkbox" class="light-opt" value="gently lift dark underexposed areas (shadow recovery) while preserving natural depth" checked>
+                <span>Cerahkan area gelap (shadow recovery)</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" class="light-opt" value="recover overexposed bright areas (highlight recovery) and soften harsh glare">
+                <span>Seimbangkan cahaya berlebih / terlalu terang (highlight recovery)</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" class="light-opt" value="correct unnatural yellowish or bluish color casts (white balance correction) for clean, neutral colors" checked>
+                <span>Netralkan warna kekuningan atau kebiruan (white balance correction)</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" class="light-opt" value="add subtle sharpness and fine clarity without over-sharpening or artificial halos">
+                <span>Tambah ketajaman &amp; kejernihan halus tanpa berlebihan</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" class="light-opt" value="reduce low-light digital noise gently while retaining natural film/sensor grain">
+                <span>Kurangi noise/bintik gelap secukupnya</span>
+              </label>
+            </div>
+            <p id="err-lighting" class="error-msg" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="light-note" class="field-label">
+              <span>Catatan tambahan pencahayaan</span>
+              <span class="opt-tag">Opsional</span>
+            </label>
+            <input type="text" id="light-note" placeholder="Contoh: kurangi silau lampu di dahi tanpa menghaluskan tekstur kulit" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- 5. Tulis Sendiri -->
+        <div id="section-custom" class="form-section hidden">
+          <div class="field">
+            <label for="custom-instruction" class="field-label">
+              <span>Instruksi edit yang diinginkan<span class="req">*</span></span>
+            </label>
+            <p class="hint">Disisipkan apa adanya ke dalam prompt Bahasa Inggris.</p>
+            <textarea id="custom-instruction" placeholder="Contoh: tambahkan kacamata baca tipis bingkai hitam yang pas alami di wajah"></textarea>
+            <p id="err-custom-instruction" class="error-msg" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="custom-focus" class="field-label">
+              <span>Area yang menjadi fokus</span>
+              <span class="opt-tag">Opsional</span>
+            </label>
+            <input type="text" id="custom-focus" placeholder="Contoh: area mata dan pangkal hidung saja" autocomplete="off">
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tombol Aksi Utama -->
+    <div class="action-row">
+      <button type="button" id="btn-generate" class="btn-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+        </svg>
+        <span>Buat prompt</span>
+      </button>
+      <button type="button" id="btn-reset" class="btn-secondary">Reset</button>
+    </div>
+
+    <!-- Langkah 3: Hasil Prompt -->
+    <section id="output-card" class="card hidden" aria-labelledby="step3-title">
+      <div class="card-header">
+        <h2 id="step3-title" class="step-title">3. Prompt siap salin (English)</h2>
+      </div>
+      <p class="output-note">Salin teks di bawah ini lalu tempel di Gemini bersamaan dengan foto asli yang ingin diedit.</p>
+
+      <textarea id="output-text" class="output-box" readonly aria-label="Prompt hasil dalam bahasa Inggris"></textarea>
+
+      <div class="output-meta">
+        <span id="word-count">0 kata</span>
+        <span id="char-count">0 karakter</span>
+      </div>
+
+      <button type="button" id="btn-copy" class="btn-primary">
+        <svg id="copy-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span id="copy-label">Salin</span>
+      </button>
+
+      <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+
+      <button type="button" id="btn-edit-detail" class="btn-outline-full">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>Ubah detail</span>
+      </button>
+    </section>
+
+    <!-- Catatan Wajib (Bawah) -->
+    <aside class="reminder-banner" role="note" aria-label="Pengingat perbandingan hasil">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span>Selalu bandingkan hasil dengan foto asli.</span>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var state = {
+        mode: "remove_object",
+        copyTimer: null
+      };
+
+      var modeButtons = document.querySelectorAll(".mode-btn");
+      var formCard = document.getElementById("form-card");
+      var promptForm = document.getElementById("prompt-form");
+      var sections = {
+        remove_object: document.getElementById("section-remove_object"),
+        change_background: document.getElementById("section-change_background"),
+        change_outfit: document.getElementById("section-change_outfit"),
+        fix_lighting: document.getElementById("section-fix_lighting"),
+        custom: document.getElementById("section-custom")
+      };
+
+      var bgPreset = document.getElementById("bg-preset");
+      var bgReq = document.getElementById("bg-req");
+      var outfitPreset = document.getElementById("outfit-preset");
+      var outfitReq = document.getElementById("outfit-req");
+
+      var btnGenerate = document.getElementById("btn-generate");
+      var btnReset = document.getElementById("btn-reset");
+      var btnCopy = document.getElementById("btn-copy");
+      var copyIcon = document.getElementById("copy-icon");
+      var copyLabel = document.getElementById("copy-label");
+      var copyStatus = document.getElementById("copy-status");
+      var btnEditDetail = document.getElementById("btn-edit-detail");
+
+      var outputCard = document.getElementById("output-card");
+      var outputText = document.getElementById("output-text");
+      var wordCountEl = document.getElementById("word-count");
+      var charCountEl = document.getElementById("char-count");
+
+      function updateRequiredMarks() {
+        bgReq.style.display = bgPreset.value === "" ? "inline" : "none";
+        outfitReq.style.display = outfitPreset.value === "" ? "inline" : "none";
+      }
+
+      function clearErrors() {
+        var errEls = document.querySelectorAll(".error-msg");
+        for (var i = 0; i < errEls.length; i++) {
+          errEls[i].textContent = "";
+          errEls[i].classList.remove("visible");
+        }
+        var invalidEls = document.querySelectorAll(".is-invalid");
+        for (var j = 0; j < invalidEls.length; j++) {
+          invalidEls[j].classList.remove("is-invalid");
+        }
+      }
+
+      function showError(fieldId, errorId, message) {
+        var errEl = document.getElementById(errorId);
+        if (errEl) {
+          errEl.textContent = message;
+          errEl.classList.add("visible");
+        }
+        if (fieldId) {
+          var fieldEl = document.getElementById(fieldId);
+          if (fieldEl) {
+            fieldEl.classList.add("is-invalid");
+            fieldEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            fieldEl.focus({ preventScroll: true });
+          }
+        } else if (errEl) {
+          errEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        for (var i = 0; i < modeButtons.length; i++) {
+          var btn = modeButtons[i];
+          btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === newMode ? "true" : "false");
+        }
+        Object.keys(sections).forEach(function (key) {
+          if (key === newMode) {
+            sections[key].classList.remove("hidden");
+          } else {
+            sections[key].classList.add("hidden");
+          }
+        });
+        clearErrors();
+      }
+
+      function validateForm() {
+        clearErrors();
+
+        if (state.mode === "remove_object") {
+          var obj = document.getElementById("remove-object").value.trim();
+          if (!obj) {
+            showError("remove-object", "err-remove-object", "Isi dulu objek yang ingin dihapus.");
+            return false;
+          }
+        } else if (state.mode === "change_background") {
+          var bgP = bgPreset.value;
+          var bgD = document.getElementById("bg-detail").value.trim();
+          if (!bgP && !bgD) {
+            showError("bg-detail", "err-bg-detail", "Pilih preset latar atau isi detail latar terlebih dahulu.");
+            return false;
+          }
+        } else if (state.mode === "change_outfit") {
+          var oP = outfitPreset.value;
+          var oD = document.getElementById("outfit-detail").value.trim();
+          if (!oP && !oD) {
+            showError("outfit-detail", "err-outfit-detail", "Pilih preset gaya/situasi atau isi detail baju terlebih dahulu.");
+            return false;
+          }
+        } else if (state.mode === "fix_lighting") {
+          var checkedCount = document.querySelectorAll(".light-opt:checked").length;
+          if (checkedCount === 0) {
+            showError(null, "err-lighting", "Pilih minimal 1 opsi perbaikan cahaya.");
+            return false;
+          }
+        } else if (state.mode === "custom") {
+          var inst = document.getElementById("custom-instruction").value.trim();
+          if (!inst) {
+            showError("custom-instruction", "err-custom-instruction", "Isi dulu instruksi edit yang diinginkan.");
+            return false;
+          }
+        }
+
+        return true;
+      }
+
+      function buildPrompt() {
+        var identityLock =
+          "Strictly preserve the person's exact identity, face shape, eyes, nose, lips, eyebrows, hair, moles, birthmarks, skin texture, natural skin tone, facial expression, body shape, proportions, and pose. No beautification, no face reshaping, no skin smoothing, no makeup or glamour filters, and no age changes.";
+        var frameLock =
+          "Maintain the exact original composition, framing, camera angle, lens perspective, resolution, and aspect ratio. Do not crop, zoom, expand, or reframe the photo.";
+        var seamless =
+          "Ensure lighting, shadows, reflections, perspective, depth of field, and natural film/sensor grain in the edited area match the original photo seamlessly.";
+
+        var editTask = "";
+        var modeRules = "";
+
+        if (state.mode === "remove_object") {
+          var obj = document.getElementById("remove-object").value.trim();
+          var loc = document.getElementById("remove-location").value;
+          var locNote = document.getElementById("remove-location-note").value.trim();
+          var remShadow = document.getElementById("remove-shadow").checked;
+
+          var locParts = [];
+          if (loc) locParts.push(loc);
+          if (locNote) locParts.push('position note: "' + locNote + '"');
+          var locPhrase = locParts.length ? " (" + locParts.join("; ") + ")" : "";
+          var shadowPhrase = remShadow ? " along with its cast shadow" : "";
+
+          editTask = 'Remove ONLY the requested object(s): "' + obj + '"' + locPhrase + shadowPhrase + ".";
+          modeRules =
+            "Reconstruct the uncovered background, textures, and surfaces naturally based on surrounding areas. Do NOT add new unrelated objects or alter any person's clothing, body, face, or pose.";
+        } else if (state.mode === "change_background") {
+          var bgP = bgPreset.value;
+          var bgD = document.getElementById("bg-detail").value.trim();
+          var bgL = document.getElementById("bg-lighting").value;
+
+          var targetBg = "";
+          if (bgP && bgD) {
+            targetBg = bgP + ', with additional details: "' + bgD + '"';
+          } else if (bgP) {
+            targetBg = bgP;
+          } else {
+            targetBg = '"' + bgD + '"';
+          }
+
+          editTask = "Replace ONLY the background behind and around the subject(s) with " + targetBg + ", " + bgL + ".";
+          modeRules =
+            "Keep crisp, natural hair and clothing edges without halos or cutout artifacts. Keep the subject's original outfit, face, hair, skin, body proportions, and pose completely untouched; subtly match only edge/ambient light wrap so the subject blends realistically without altering skin tone or identity.";
+        } else if (state.mode === "change_outfit") {
+          var oP = outfitPreset.value;
+          var oD = document.getElementById("outfit-detail").value.trim();
+
+          var targetOutfit = "";
+          if (oP && oD) {
+            targetOutfit = oP + ', with details: "' + oD + '"';
+          } else if (oP) {
+            targetOutfit = oP;
+          } else {
+            targetOutfit = '"' + oD + '"';
+          }
+
+          editTask = "Replace ONLY the specified clothing/garment with " + targetOutfit + ".";
+          modeRules =
+            "Keep the clothing modest, natural-fitting, and anatomically plausible. Preserve the subject's face, neck, hands, skin texture/tone, body shape, proportions, and pose exactly as in the original—do NOT slim, reshape, or alter the body, and do NOT beautify the skin. Fabric folds, seams, lighting, shadows, and grain must match the original photo.";
+        } else if (state.mode === "fix_lighting") {
+          var lightNodes = document.querySelectorAll(".light-opt:checked");
+          var lightItems = [];
+          for (var i = 0; i < lightNodes.length; i++) {
+            lightItems.push(lightNodes[i].value);
+          }
+          var lightNote = document.getElementById("light-note").value.trim();
+
+          editTask = "Adjust ONLY exposure, tonal balance, white balance, and subtle clarity/noise as requested: " + lightItems.join("; ") + ".";
+          if (lightNote) {
+            editTask += ' Additional lighting note: "' + lightNote + '".';
+          }
+          modeRules =
+            "Preserve exact geometry, clothing, background, identity, facial features, moles, skin texture, and natural skin tone without shifting skin hue unnaturally, over-smoothing, applying beautification, or introducing HDR or artificial glow artifacts.";
+        } else if (state.mode === "custom") {
+          var inst = document.getElementById("custom-instruction").value.trim();
+          var focus = document.getElementById("custom-focus").value.trim();
+
+          editTask = 'Perform ONLY this explicit edit instruction: "' + inst + '".';
+          if (focus) {
+            editTask += ' Focus area: "' + focus + '".';
+          }
+          modeRules =
+            "Follow ONLY the user's explicit edit instruction while strictly locking all unmentioned elements, subject identity, facial features, moles, skin texture/tone, body shape, proportions, pose, composition, camera angle, resolution, and aspect ratio.";
+        }
+
+        return [
+          "EDIT TASK (EDIT ONLY WHAT IS REQUESTED):\n" + editTask,
+          "MODE-SPECIFIC RULES:\n" + modeRules,
+          "IDENTITY & SUBJECT LOCK:\n" + identityLock,
+          "FRAME & COMPOSITION LOCK:\n" + frameLock,
+          "SEAMLESS INTEGRATION:\n" + seamless
+        ].join("\n\n");
+      }
+
+      function updateCounts(text) {
+        var trimmed = text.trim();
+        var words = trimmed ? trimmed.split(/\s+/).length : 0;
+        wordCountEl.textContent = words + " kata";
+        charCountEl.textContent = text.length + " karakter";
+      }
+
+      function handleGenerate() {
+        if (!validateForm()) return;
+
+        var prompt = buildPrompt();
+        outputText.value = prompt;
+        updateCounts(prompt);
+        copyStatus.textContent = "";
+        copyStatus.classList.remove("warn");
+        outputCard.classList.remove("hidden");
+        outputCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function resetCopyButton() {
+        btnCopy.classList.remove("copied");
+        copyLabel.textContent = "Salin";
+        copyIcon.innerHTML = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>';
+      }
+
+      function showCopySuccess() {
+        if (state.copyTimer) clearTimeout(state.copyTimer);
+        copyStatus.classList.remove("warn");
+        copyStatus.textContent = "Prompt berhasil disalin ke clipboard.";
+        btnCopy.classList.add("copied");
+        copyLabel.textContent = "Tersalin!";
+        copyIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+
+        state.copyTimer = setTimeout(function () {
+          resetCopyButton();
+        }, 2000);
+      }
+
+      function fallbackCopy(text) {
+        var temp = document.createElement("textarea");
+        temp.value = text;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.top = "-9999px";
+        temp.style.left = "-9999px";
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        temp.setSelectionRange(0, text.length);
+
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(temp);
+        return ok;
+      }
+
+      function handleCopy() {
+        var text = outputText.value;
+        if (!text) return;
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            function () {
+              showCopySuccess();
+            },
+            function () {
+              if (fallbackCopy(text)) {
+                showCopySuccess();
+              } else {
+                outputText.focus();
+                outputText.select();
+                outputText.setSelectionRange(0, text.length);
+                copyStatus.classList.add("warn");
+                copyStatus.textContent = "Teks dipilih otomatis — tekan lama lalu pilih Salin.";
+              }
+            }
+          );
+        } else {
+          if (fallbackCopy(text)) {
+            showCopySuccess();
+          } else {
+            outputText.focus();
+            outputText.select();
+            outputText.setSelectionRange(0, text.length);
+            copyStatus.classList.add("warn");
+            copyStatus.textContent = "Teks dipilih otomatis — tekan lama lalu pilih Salin.";
+          }
+        }
+      }
+
+      function handleReset() {
+        promptForm.reset();
+        clearErrors();
+        updateRequiredMarks();
+        outputCard.classList.add("hidden");
+        outputText.value = "";
+        copyStatus.textContent = "";
+        copyStatus.classList.remove("warn");
+        resetCopyButton();
+      }
+
+      // Bind events
+      for (var i = 0; i < modeButtons.length; i++) {
+        modeButtons[i].addEventListener("click", function () {
+          setMode(this.getAttribute("data-mode"));
+        });
+      }
+
+      bgPreset.addEventListener("change", updateRequiredMarks);
+      outfitPreset.addEventListener("change", updateRequiredMarks);
+      promptForm.addEventListener("input", clearErrors);
+      promptForm.addEventListener("change", clearErrors);
+
+      btnGenerate.addEventListener("click", handleGenerate);
+      btnReset.addEventListener("click", handleReset);
+      btnCopy.addEventListener("click", handleCopy);
+      btnEditDetail.addEventListener("click", function () {
+        formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      // Init
+      updateRequiredMarks();
+    })();
+  </script>
+</body>
+</html>
